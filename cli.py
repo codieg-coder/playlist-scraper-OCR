@@ -30,6 +30,11 @@ def main() -> int:
         except Exception as e:
             print(f"   ✗ {e}", file=sys.stderr)
             continue
+        if r.get("audio_chunks"):
+            refused = r["audio_requests"] - r["audio_checked"]
+            print(f"   Audio: checked {r['audio_checked']} of {r['audio_chunks']} chunks"
+                  + (f" (Shazam refused {refused} requests)" if refused > 0 else ""),
+                  file=sys.stderr)
         for err in r["errors"]:
             print(f"   ! {err}", file=sys.stderr)
         results.append(r)

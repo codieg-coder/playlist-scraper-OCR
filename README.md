@@ -1,4 +1,9 @@
-# Playlist Scraper
+# Playlist Scraper OCR
+
+> **OCR-first build** of [playlist-scraper](https://github.com/codieg-coder/playlist-scraper).
+> It reads the video's on-screen text and caption *before* asking Shazam, and uses the songs it
+> finds there to send Shazam fewer requests. See [What's different](#whats-different-in-this-build).
+> It runs on port **5001**, so you can run it next to the original (port 5000) and compare.
 
 Paste TikTok or Instagram Reels links (or upload video files) and get back every song in them, with
 Spotify / YouTube Music / Apple Music links and CSV or text exports.
@@ -21,6 +26,19 @@ Each song is tagged with the source(s) that found it. A song found by more than 
 **Catalog check.** Text from the screen and caption is looked up in Apple's free iTunes catalog. That fixes OCR misspellings ("Vis Jackson" → *Ms. Jackson*), adds the artist when the video only shows titles, prefers the original recording over covers, karaoke and remixes, and drops readings that aren't songs at all. When most of the songs come from one year (for example "songs turning 25 this year"), that year is used to pick the right version of a common title. A clear "Song - Artist" line that isn't in the catalog is kept, marked **unverified**.
 
 **About speed.** Shazam's free service only accepts a request every so often and refuses the rest. To work around that, the app checks a sample of the audio first and only fills in the parts where the song seems to change. If Shazam keeps refusing for more than about 2½ minutes, the app stops and tells you how much of the audio it got through; on-screen text usually covers the rest. Running several videos back to back uses up Shazam's allowance faster.
+
+## What's different in this build
+
+The original runs audio recognition and on-screen text reading at the same time. This build reads the text first:
+
+1. On-screen text, caption and TikTok's attached sound are read and checked against the music catalog. None of this uses Shazam.
+2. Audio then samples the soundtrack every 30 seconds. Where two samples both hear songs that are already on the text's list, it skips the chunks in between, because the list already accounts for them. It only digs into the gaps where a sample hears a song that *isn't* on the list, or hears nothing.
+3. With a confirmed list, audio is only a cross-check, so it stops waiting on Shazam after 45 seconds instead of 2½ minutes.
+4. With no song list in the text, audio works exactly like the original.
+
+On a 97-second montage with all 9 songs listed on screen, audio needed 4 Shazam checks instead of 10, and the whole run took 67 s instead of 234 s, with the same 9 songs.
+
+**Trade-off:** a song that's missing from the on-screen list *and* falls between two 30-second audio samples won't be found. Use the original build if you need audio to check every 10 seconds no matter what the text says.
 
 ## Setup
 
@@ -47,7 +65,7 @@ The app finds Tesseract in its default install folder, so you don't need to add 
 
 Then:
 ```bash
-cd playlist-scraper
+cd playlist-scraper-OCR
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -66,7 +84,7 @@ py -m venv .venv
 ```bash
 python app.py
 ```
-Open http://127.0.0.1:5000, then paste links (one per line) or upload videos.
+Open http://127.0.0.1:5001, then paste links (one per line) or upload videos.
 
 **Command line**
 ```bash

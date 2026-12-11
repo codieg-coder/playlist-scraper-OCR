@@ -6,6 +6,10 @@ faster. The soundtrack is cut into 10-second chunks, but only a coarse sample is
 first (every third chunk). The gaps in between are only filled in where the chunks on either
 side found different songs (or nothing). One song playing over the whole video costs a
 few requests; a fast montage still gets every chunk checked.
+
+When the on-screen text or caption already gave a confirmed song list (is_known), a gap
+between two samples is only filled in if one of them heard something that isn't on that
+list, or nothing at all. The list already accounts for the songs in between.
 """
 from __future__ import annotations
 
@@ -71,7 +75,10 @@ def _key(res: dict | None) -> str | None:
 
 
 async def _recognize_all(video: Path, window: float, step: float, max_windows: int,
-                         time_limit: float, progress=None) -> tuple[list[dict], str | None]:
+                         time_limit: float, progress=None, is_known=None,
+                         stats: dict | None = None) -> tuple[list[dict], str | None]:
+    stats = stats if stats is not None else {}
+    stats.update(requests=0, chunks=0)
     with tempfile.TemporaryDirectory() as td:
         wav_path = Path(td) / "audio.wav"
         if not _decode(video, wav_path):
@@ -79,6 +86,7 @@ async def _recognize_all(video: Path, window: float, step: float, max_windows: i
         chunks = list(_chunks(wav_path, window, step, max_windows))
     if not chunks:
         return [], None
+    stats["chunks"] = len(chunks)
 
     # Our own patient retry on refusals, instead of shazamio's default of 20 silent
     # retries with up to a minute between them.
@@ -96,6 +104,7 @@ async def _recognize_all(video: Path, window: float, step: float, max_windows: i
         nonlocal last_error, failures
         wait = 5.0
         while True:
+            stats["requests"] += 1
             try:
                 results[i] = await shazam.recognize(chunks[i][1], proxy=_proxy())
                 return True
@@ -112,6 +121,11 @@ async def _recognize_all(video: Path, window: float, step: float, max_windows: i
                 failures += 1
                 results[i] = None
                 return True
+
+    def explained(i: int) -> bool:
+        """Chunk i heard a song that the text's list already has."""
+        track = (results.get(i) or {}).get("track")
+        return bool(track and is_known and is_known(track.get("title", ""), track.get("subtitle", "")))
 
     def say():
         if progress:
@@ -132,7 +146,14 @@ async def _recognize_all(video: Path, window: float, step: float, max_windows: i
             known = sorted(results)
             gaps = []
             for a, b in zip(known, known[1:]):
-                if b - a > 1 and (_key(results[a]) is None or _key(results[a]) != _key(results[b])):
+                if b - a <= 1:
+                    continue
+                if is_known:
+                    # both sides are songs from the text's list: nothing new to find here
+                    if explained(a) and explained(b):
+                        continue
+                    gaps.append((a + b) // 2)
+                elif _key(results[a]) is None or _key(results[a]) != _key(results[b]):
                     gaps.append((a + b) // 2)
             if not gaps:
                 break
@@ -141,6 +162,7 @@ async def _recognize_all(video: Path, window: float, step: float, max_windows: i
                 if not await check(i):
                     stopped = True
                     break
+        stats["checked"] = len(results)
         if stopped:
             note = (f"Shazam kept refusing requests, so only {len(results)} of {n} audio "
                     f"chunks were checked. Try again in a few minutes for the rest.")
@@ -179,6 +201,12 @@ async def _recognize_all(video: Path, window: float, step: float, max_windows: i
 
 def songs_from_audio(video: Path, window: float = 12.0, step: float = 10.0,
                      max_windows: int = 40, time_limit: float = 150.0,
-                     progress=None) -> tuple[list[dict], str | None]:
-    """Find the songs in the soundtrack. Returns (songs, note); note explains partial results."""
-    return asyncio.run(_recognize_all(video, window, step, max_windows, time_limit, progress))
+                     progress=None, is_known=None,
+                     stats: dict | None = None) -> tuple[list[dict], str | None]:
+    """Find the songs in the soundtrack. Returns (songs, note); note explains partial results.
+
+    is_known(title, artist) -> bool: songs already found in the video's text (optional).
+    stats, if given, is filled with {"requests": Shazam calls made, "chunks": total chunks}.
+    """
+    return asyncio.run(_recognize_all(video, window, step, max_windows, time_limit, progress,
+                                      is_known, stats))

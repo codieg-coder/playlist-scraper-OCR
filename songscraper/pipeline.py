@@ -6,8 +6,6 @@ import io
 import re
 import shutil
 import tempfile
-import threading
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -119,17 +117,6 @@ def scrape(url: str | None = None, video_path: str | Path | None = None,
     errors: list[str] = []
     groups: dict[str, list[dict]] = {}
     info: dict = {}
-    # audio and OCR run side by side; show both of their progress in one line
-    status: dict[str, str] = {}
-    status_lock = threading.Lock()
-
-    def report(task: str):
-        def _r(msg: str):
-            with status_lock:
-                status[task] = msg
-                say(" · ".join(status.values()))
-        return _r
-
     try:
         if url:
             say("Downloading video")
@@ -140,42 +127,25 @@ def scrape(url: str | None = None, video_path: str | Path | None = None,
         else:
             raise ValueError("Give a URL or a video file.")
 
-        def run_audio():
-            from .audio import songs_from_audio
-            report("audio")("Listening to audio")
-            return songs_from_audio(video, progress=report("audio"))
-
-        def run_ocr():
-            from .ocr import read_video_text
-            report("ocr")("Reading on-screen text")
-            return read_video_text(video, progress=report("ocr"))
-
+        # 1) Text first: on-screen, caption and post metadata. All local or catalog lookups,
+        #    none of it touches Shazam's tight rate limit.
         ocr_clusters, ocr_lines = [], []
-        with ThreadPoolExecutor(2) as pool:
-            fa = pool.submit(run_audio) if use_audio else None
-            fo = pool.submit(run_ocr) if use_ocr else None
-            if fa:
-                try:
-                    groups["audio"], note = fa.result()
-                    if note:
-                        errors.append(note)
-                except Exception as e:
-                    errors.append(f"Audio recognition failed: {e}")
-                status.pop("audio", None)
-            if fo:
-                try:
-                    ocr_clusters, ocr_lines = fo.result()
-                except Exception as e:
-                    errors.append(f"On-screen text reading failed: {e}")
+        if use_ocr:
+            from .ocr import read_video_text
+            say("Reading on-screen text")
+            try:
+                ocr_clusters, ocr_lines = read_video_text(video, progress=say)
+            except Exception as e:
+                errors.append(f"On-screen text reading failed: {e}")
 
         caption = fetch.caption_text(info) if info else ""
         meta = fetch.metadata_songs(info) if info else []
         cap_songs = songs_from_text(caption) if use_caption else []
         year = year_hint(caption, *(m["title"] for m in meta), *ocr_lines)
 
-        say("Checking songs against the music catalog")
         guesses = {"metadata": meta, "caption": cap_songs, "on-screen": ocr_clusters}
         if check_catalog and any(guesses.values()):
+            say("Checking songs against the music catalog")
             try:
                 groups["metadata"] = _verify(meta, year)
                 groups["caption"] = _verify(cap_songs, year, keep_unmatched="all")
@@ -193,6 +163,34 @@ def scrape(url: str | None = None, video_path: str | Path | None = None,
             groups["caption"] = cap_songs
             groups["on-screen"] = [{**c["variants"][0], "time": c["time"]} for c in ocr_clusters]
 
+        # 2) Audio second. Songs the text already confirmed don't need Shazam to find them
+        #    again, so audio only digs deeper where it hears something that isn't on the list.
+        known = [x for g in ("on-screen", "caption", "metadata") for x in groups.get(g, [])
+                 if x.get("verified")]
+        audio_stats: dict = {}
+        if use_audio:
+            from .audio import songs_from_audio
+            say("Listening to audio" + (f" (checking for songs beyond the {len(known)} found in text)"
+                                        if known else ""))
+
+            def is_known(title: str, artist: str) -> bool:
+                cand = {"title": title, "artist": artist}
+                return any(_same_song(k, cand) for k in known)
+
+            try:
+                # With a confirmed list, audio is only a cross-check: don't sit out minutes of
+                # Shazam refusals for it.
+                groups["audio"], note = songs_from_audio(
+                    video, progress=say, is_known=is_known if known else None, stats=audio_stats,
+                    time_limit=45.0 if known else 150.0)
+                if note and known:
+                    note = ("Shazam was limiting requests, so audio only double-checked part of "
+                            "the video. The song list from the video's text covers the rest.")
+                if note:
+                    errors.append(note)
+            except Exception as e:
+                errors.append(f"Audio recognition failed: {e}")
+
         for g in groups.values():
             for x in g:
                 x.pop("_variants", None)
@@ -205,6 +203,9 @@ def scrape(url: str | None = None, video_path: str | Path | None = None,
             "year_hint": year,
             "songs": merge({k: v for k, v in groups.items() if v}),
             "by_source": {k: len(v) for k, v in groups.items()},
+            "audio_requests": audio_stats.get("requests", 0),
+            "audio_chunks": audio_stats.get("chunks", 0),
+            "audio_checked": audio_stats.get("checked", 0),
             "errors": errors,
         }
     finally:
