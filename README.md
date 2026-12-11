@@ -65,7 +65,8 @@ The app finds Tesseract in its default install folder, so you don't need to add 
 
 Then:
 ```bash
-cd playlist-scraper-OCR
+git clone https://github.com/codieg-coder/playlist-scraper-ocr
+cd playlist-scraper-ocr
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
