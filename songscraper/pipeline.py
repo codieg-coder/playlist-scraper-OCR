@@ -46,6 +46,11 @@ def merge(groups: dict[str, list[dict]]) -> list[dict]:
                                 _SOURCE_RANK[source] > max(_SOURCE_RANK[x] for x in m["sources"]):
                             m.update({k: v for k, v in s.items() if k != "sources" and v})
                         m.update(keep)
+                        # fill in whatever the kept entry is still missing (e.g. audio's
+                        # Shazam link when the screen text found the song first)
+                        for k in ("time", "shazam_url", "cover"):
+                            if m.get(k) in (None, "") and s.get(k) not in (None, ""):
+                                m[k] = s[k]
                         m["sources"].append(source)
                     break
             else:
