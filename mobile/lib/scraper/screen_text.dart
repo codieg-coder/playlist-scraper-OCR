@@ -83,17 +83,23 @@ final _heading = RegExp(
 String _squash(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 /// True if [short] is (roughly) a piece of [long]: "my life" in "it's my life".
-bool isFragment(String short, String long) {
+/// How well [short] matches the best same-length piece of [long] (0..1).
+double closeness(String short, String long) {
   final a = _squash(short), b = _squash(long);
-  if (a.isEmpty || a.length >= b.length) return false;
-  if (b.contains(a)) return true;
+  if (a.isEmpty || b.isEmpty) return 0;
+  if (a.length >= b.length) return ratio(a, b);
+  if (b.contains(a)) return 1;
   final n = a.length;
   var best = 0.0;
   for (var i = 0; i <= b.length - n; i++) {
     best = math.max(best, ratio(a, b.substring(i, i + n)));
   }
-  return best >= 0.8;
+  return best;
 }
+
+/// True if [short] is (roughly) a piece of [long]: "my life" in "it's my life".
+bool isFragment(String short, String long) =>
+    _squash(short).length < _squash(long).length && closeness(short, long) >= 0.8;
 
 /// Python's round(): halves go to the even neighbour.
 int pyRound(double x) {
@@ -188,6 +194,15 @@ ScreenText clusterFrames(List<List<String>> frames, {double fps = 1.0, int minFr
         o.frames.length >= n &&
         o.order.take(2).any((ot) => isFragment(c.order.first, ot)));
     if (isPiece) continue;
+    // drop bad readings of a steadier line ("bys bys" while "bye bye bye" is on screen)
+    final isMisreading = clusters.any((o) {
+      if (identical(o, c) || o.frames.length < 2 * n) return false;
+      final lo = o.frames.reduce(math.min), hi = o.frames.reduce(math.max);
+      if (c.frames.where((f) => lo <= f && f <= hi).length < 0.8 * n) return false;
+      return c.order.take(3).any(
+          (t) => o.order.take(2).any((ot) => closeness(t, ot) >= 0.6));
+    });
+    if (isMisreading) continue;
     out.add(TextCluster(
       [for (final k in ranked.take(3)) c.parsed[k]!],
       (c.first * 10).round() / 10,

@@ -133,16 +133,36 @@ def _squash(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def _closeness(short: str, long: str) -> float:
+    """How well `short` matches the best same-length piece of `long` (0..1)."""
+    a, b = _squash(short), _squash(long)
+    if not a or not b:
+        return 0.0
+    if len(a) >= len(b):
+        return SequenceMatcher(None, a, b).ratio()
+    if a in b:
+        return 1.0
+    n = len(a)
+    return max(SequenceMatcher(None, a, b[i:i + n]).ratio() for i in range(len(b) - n + 1))
+
+
 def _is_fragment(short: str, long: str) -> bool:
     """True if `short` is (roughly) a piece of `long`: "my life" in "it's my life"."""
-    a, b = _squash(short), _squash(long)
-    if not a or len(a) >= len(b):
+    return len(_squash(short)) < len(_squash(long)) and _closeness(short, long) >= 0.8
+
+
+def _is_misreading(c: dict, o: dict) -> bool:
+    """True if cluster `c` looks like a bad reading of the steadier line `o`: it shows up
+    while `o` is on screen, in far fewer frames, and reads much like it ("bys bys" for
+    "bye bye bye", "Tne slim shacy" for "The real slim shady")."""
+    n = len(c["frames"])
+    if len(o["frames"]) < 2 * n:
         return False
-    if a in b:
-        return True
-    n = len(a)
-    best = max(SequenceMatcher(None, a, b[i:i + n]).ratio() for i in range(len(b) - n + 1))
-    return best >= 0.8
+    lo, hi = min(o["frames"]), max(o["frames"])
+    if sum(lo <= f <= hi for f in c["frames"]) < 0.8 * n:
+        return False
+    return any(_closeness(t, ot) >= 0.6 for t in list(c["counts"])[:3]
+               for ot in list(o["counts"])[:2])
 
 
 def read_video_text(video: Path, fps: float = 1.0, min_frames: int = 2,
@@ -203,6 +223,8 @@ def read_video_text(video: Path, fps: float = 1.0, min_frames: int = 2,
         if any(o is not c and len(o["frames"]) >= n and
                any(_is_fragment(t, ot) for t in texts(c)[:1] for ot in texts(o)[:2])
                for o in clusters):
+            continue
+        if any(o is not c and _is_misreading(c, o) for o in clusters):
             continue
         out.append({
             "variants": [c["parsed"][k] for k, _ in c["counts"].most_common(3)],

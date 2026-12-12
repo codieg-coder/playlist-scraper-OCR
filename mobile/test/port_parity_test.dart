@@ -31,20 +31,26 @@ follow for part 2 @someone https://x.co''');
         .map((s) => s.title), ['Yellow', 'Creep', 'Hey Ya']);
   });
 
-  test('on-screen voting and filtering matches Python on the real TikTok', () {
-    final frames = [
-      for (final f in fixture('tiktok_9_songs_frames.json') as List) (f as List).cast<String>()
-    ];
-    final expected = fixture('tiktok_9_songs_clusters.json') as List;
-    final got = clusterFrames(frames);
-    expect(got.clusters.length, expected.length);
-    for (var i = 0; i < expected.length; i++) {
-      final e = expected[i] as Map, c = got.clusters[i];
-      expect(c.variants.map((v) => v.raw).toList(), e['variants'], reason: 'cluster $i');
-      expect(c.time, (e['time'] as num).toDouble());
-      expect(c.frames, e['frames']);
-    }
-  });
+  for (final (name, what) in [
+    ('tiktok_9_songs', 'the real TikTok'),
+    ('title_list', 'the synthetic title list'),
+  ]) {
+    test('on-screen voting and filtering matches Python on $what', () {
+      final frames = [
+        for (final f in fixture('${name}_frames.json') as List) (f as List).cast<String>()
+      ];
+      final expected = fixture('${name}_clusters.json') as List;
+      final got = clusterFrames(frames);
+      expect(got.clusters.map((c) => c.variants.first.raw).toList(),
+          [for (final e in expected) (e as Map)['variants'][0]]);
+      for (var i = 0; i < expected.length; i++) {
+        final e = expected[i] as Map, c = got.clusters[i];
+        expect(c.variants.map((v) => v.raw).toList(), e['variants'], reason: 'cluster $i');
+        expect(c.time, (e['time'] as num).toDouble());
+        expect(c.frames, e['frames']);
+      }
+    });
+  }
 
   test('word cleaning and line filtering', () {
     final lines = cleanFrameLines([

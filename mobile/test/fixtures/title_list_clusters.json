@@ -1,0 +1,75 @@
+[
+ {
+  "variants": [
+   "Bye bye bye",
+   "5ye bye bys"
+  ],
+  "time": 1.0,
+  "frames": 39
+ },
+ {
+  "variants": [
+   "Kryptonite"
+  ],
+  "time": 4.0,
+  "frames": 36
+ },
+ {
+  "variants": [
+   "Oops I did it again",
+   "Oops I did tt again",
+   "Oops I did again"
+  ],
+  "time": 8.0,
+  "frames": 32
+ },
+ {
+  "variants": [
+   "Ms Jackson"
+  ],
+  "time": 12.0,
+  "frames": 28
+ },
+ {
+  "variants": [
+   "Who let the dogs out",
+   "Who let the doys out",
+   "Who the dogs out"
+  ],
+  "time": 16.0,
+  "frames": 24
+ },
+ {
+  "variants": [
+   "The real slim shady",
+   "The rea slim shady",
+   "Tne real slim shucly"
+  ],
+  "time": 20.0,
+  "frames": 20
+ },
+ {
+  "variants": [
+   "In the end"
+  ],
+  "time": 24.0,
+  "frames": 16
+ },
+ {
+  "variants": [
+   "It's my life",
+   "fe's my life",
+   "le's my life"
+  ],
+  "time": 28.0,
+  "frames": 12
+ },
+ {
+  "variants": [
+   "One more time",
+   "One more tine"
+  ],
+  "time": 32.0,
+  "frames": 8
+ }
+]
