@@ -58,9 +58,9 @@ jobs:
           arch: x86_64
           ram-size: 4096M
           disk-size: 6G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -no-metrics -noaudio -no-boot-anim -no-snapshot
           working-directory: mobile
-          script: flutter test integration_test -d emulator-5554 --reporter expanded 2>&1 | tee integration.log; test ${PIPESTATUS[0]} -eq 0
+          script: flutter test integration_test -d emulator-5554 --reporter expanded > integration.log 2>&1; s=$?; cat integration.log; exit $s
 
       - if: always()
         uses: actions/upload-artifact@v7

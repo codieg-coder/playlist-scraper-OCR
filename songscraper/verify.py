@@ -131,7 +131,11 @@ def _score(r: dict, title: str, artist: str) -> float:
             return bool(a) and (x in a or a in x or sim(x, a) >= 0.6)
         straight = 0.6 * sim(nt, t) + 0.4 * (1.0 if na in a else sim(na, a))
         swapped = 0.6 * sim(na, t) + 0.4 * (1.0 if nt in a else sim(nt, a))  # "Artist - Song"
-        return max(straight if artist_ok(na) else 0.0, swapped if artist_ok(nt) else 0.0)
+        # the artist alone must not carry it: "Redbone" is not their "Real Love"
+        def title_ok(x):
+            return x in t or sim(x, t) >= 0.65
+        return max(straight if artist_ok(na) and title_ok(nt) else 0.0,
+                   swapped if artist_ok(nt) and title_ok(na) else 0.0)
     # No separator found: the text may still be "Song Artist" run together (OCR often
     # loses the dash), so also compare with the catalog's title + artist.
     return max(sim(nt, t), sim(nt, f"{t} {a}"), sim(nt, f"{a} {t}"))

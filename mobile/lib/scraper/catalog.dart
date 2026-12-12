@@ -157,7 +157,10 @@ class Catalog {
       bool artistOk(String x) => a.isNotEmpty && (a.contains(x) || x.contains(a) || sim(x, a) >= 0.6);
       final straight = 0.6 * sim(nt, t) + 0.4 * (a.contains(na) ? 1.0 : sim(na, a));
       final swapped = 0.6 * sim(na, t) + 0.4 * (a.contains(nt) ? 1.0 : sim(nt, a)); // "Artist - Song"
-      return math.max(artistOk(na) ? straight : 0.0, artistOk(nt) ? swapped : 0.0);
+      // the artist alone must not carry it: "Redbone" is not their "Real Love"
+      bool titleOk(String x) => t.contains(x) || sim(x, t) >= 0.65;
+      return math.max(artistOk(na) && titleOk(nt) ? straight : 0.0,
+          artistOk(nt) && titleOk(na) ? swapped : 0.0);
     }
     // No separator: the text may be "Song Artist" run together (OCR often loses the dash).
     return [sim(nt, t), sim(nt, '$t $a'), sim(nt, '$a $t')].reduce(math.max);
