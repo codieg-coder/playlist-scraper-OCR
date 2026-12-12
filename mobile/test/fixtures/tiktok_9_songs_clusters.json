@@ -1,0 +1,84 @@
+[
+ {
+  "variants": [
+   "Bye bye bye"
+  ],
+  "time": 6.0,
+  "frames": 92
+ },
+ {
+  "variants": [
+   "Kryptonite"
+  ],
+  "time": 20.0,
+  "frames": 78
+ },
+ {
+  "variants": [
+   "Oops I did it again"
+  ],
+  "time": 29.0,
+  "frames": 69
+ },
+ {
+  "variants": [
+   "Ms Jackson",
+   "Nis Jackson",
+   "Mis Jackson"
+  ],
+  "time": 42.0,
+  "frames": 56
+ },
+ {
+  "variants": [
+   "Who let the dogs out",
+   "Who let the degs out",
+   "let the dogs out"
+  ],
+  "time": 52.0,
+  "frames": 38
+ },
+ {
+  "variants": [
+   "Wino Ist the clogs out",
+   "Wino Ist the out",
+   "Wino the clogs out"
+  ],
+  "time": 58.0,
+  "frames": 12
+ },
+ {
+  "variants": [
+   "The real slim shady",
+   "The real st ady",
+   "al The real slim shady"
+  ],
+  "time": 60.0,
+  "frames": 38
+ },
+ {
+  "variants": [
+   "In the end",
+   "& In the end",
+   "A In the end"
+  ],
+  "time": 70.0,
+  "frames": 28
+ },
+ {
+  "variants": [
+   "It's my life"
+  ],
+  "time": 80.0,
+  "frames": 15
+ },
+ {
+  "variants": [
+   "One more time",
+   "One mene time",
+   "One mene tine"
+  ],
+  "time": 90.0,
+  "frames": 8
+ }
+]

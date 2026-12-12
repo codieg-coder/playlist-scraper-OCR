@@ -1,0 +1,3 @@
+tags:
+  network:
+    # needs internet (itunes.apple.com); skip with: flutter test -x network

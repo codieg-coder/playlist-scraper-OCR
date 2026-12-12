@@ -4,6 +4,8 @@
 > It reads the video's on-screen text and caption *before* asking Shazam, and uses the songs it
 > finds there to send Shazam fewer requests. See [What's different](#whats-different-in-this-build).
 > It runs on port **5001**, so you can run it next to the original (port 5000) and compare.
+>
+> **Phone app:** an Android and iOS version is in [`mobile/`](mobile/README.md).
 
 Paste TikTok or Instagram Reels links (or upload video files) and get back every song in them, with
 Spotify / YouTube Music / Apple Music links and CSV or text exports.
