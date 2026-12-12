@@ -8,3 +8,11 @@
 -dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 -dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions$Builder
 -dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+
+# ML Kit builds its internal objects at run time from registrar classes it finds by name
+# (listed in the merged AndroidManifest). If the shrinker strips or renames them, the
+# release app crashes reading a video ("getClass() on a null object" in ML Kit's
+# InputImage), while debug builds work. Keep ML Kit and its registrars as they are.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
