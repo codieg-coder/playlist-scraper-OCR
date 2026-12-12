@@ -1,8 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val flutterSdk: String =
+    Properties().run {
+        rootProject.file("local.properties").inputStream().use { load(it) }
+        getProperty("flutter.sdk")
+    }
 
 android {
     namespace = "com.playlistscraper.playlist_scraper"
@@ -36,6 +44,16 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+        // Profile builds shrink code exactly like release, so the emulator test (which
+        // runs in profile mode) catches code the shrinker breaks.
+        getByName("profile") {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "$flutterSdk/packages/flutter_tools/gradle/flutter_proguard_rules.pro",
                 "proguard-rules.pro",
             )
         }
