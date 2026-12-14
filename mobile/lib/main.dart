@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'platform/shazam.dart';
 import 'platform/text_reader.dart';
+import 'scraper/audio.dart';
 import 'scraper/catalog.dart';
 import 'scraper/models.dart';
 import 'scraper/pipeline.dart';
@@ -66,7 +68,8 @@ class _HomePageState extends State<HomePage> {
       final pipeline = Pipeline(
         readFrames: mlKitFrameReader(),
         catalog: Catalog(cacheFile: File('${support.path}/catalog.json')),
-        // ShazamKit audio recognition is the next step; this build reads text only.
+        // Song recognition from the audio: iPhone now, Android once ShazamKit is added.
+        audio: ShazamClipMatcher.available ? ChunkedAudioRecognizer(ShazamClipMatcher()) : null,
       );
       final result = await pipeline.run(video.path, progress: (message, [fraction]) {
         if (mounted) {
@@ -171,7 +174,12 @@ class _HomePageState extends State<HomePage> {
       const SizedBox(height: 16),
       _ReadText(r),
       const SizedBox(height: 12),
-      Text('This test version reads the text on screen. Listening to the audio (Shazam) comes next.',
+      Text(
+          ShazamClipMatcher.available
+              ? 'Songs come from the text on screen, checked against the music catalog, '
+                  'and from listening to the audio with Shazam.'
+              : 'This test version reads the text on screen. Listening to the audio '
+                  '(Shazam) comes to Android next.',
           style: TextStyle(color: Colors.white.withValues(alpha: .45), fontSize: 12)),
     ];
   }

@@ -18,5 +18,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AudioClipsPlugin") {
       AudioClipsPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShazamPlugin") {
+      ShazamPlugin.register(with: registrar)
+    }
   }
 }
