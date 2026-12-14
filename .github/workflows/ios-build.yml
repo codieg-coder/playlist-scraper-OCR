@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    # Intel Macs: the Apple-silicon ones were too busy to pick up the job (Dec 2026)
+    runs-on: macos-15-intel
     timeout-minutes: 60
     defaults:
       run:
