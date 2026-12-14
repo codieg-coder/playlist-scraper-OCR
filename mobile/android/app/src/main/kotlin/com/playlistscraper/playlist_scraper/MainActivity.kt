@@ -19,6 +19,9 @@ import java.util.concurrent.Executors
  *   open(path)                -> duration in seconds
  *   frame(seconds, maxWidth)  -> path of a JPEG of the frame closest to that time
  *   close()
+ * Channel "playlist_scraper/audio" (see AudioClips):
+ *   duration(path)               -> soundtrack length in seconds (0 = no audio)
+ *   clip(path, start, length)    -> path of a 16 kHz mono WAV of that stretch, or null
  * Work runs on a background thread; results come back on the main thread.
  */
 class MainActivity : FlutterActivity() {
@@ -45,6 +48,29 @@ class MainActivity : FlutterActivity() {
                         main.post { result.success(value) }
                     } catch (e: Exception) {
                         main.post { result.error("video", e.message ?: e.toString(), null) }
+                    }
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "playlist_scraper/audio")
+            .setMethodCallHandler { call, result ->
+                worker.execute {
+                    try {
+                        val path = call.argument<String>("path")!!
+                        val value: Any? = when (call.method) {
+                            "duration" -> AudioClips.duration(path)
+                            "clip" -> {
+                                val dir = File(cacheDir, "clips").apply { mkdirs() }
+                                val start = call.argument<Double>("start")!!
+                                val out = File(dir, "clip%07d.wav".format((start * 1000).toLong()))
+                                if (AudioClips.clip(path, start, call.argument<Double>("length")!!, out)) {
+                                    out.absolutePath
+                                } else null
+                            }
+                            else -> { main.post { result.notImplemented() }; return@execute }
+                        }
+                        main.post { result.success(value) }
+                    } catch (e: Exception) {
+                        main.post { result.error("audio", e.message ?: e.toString(), null) }
                     }
                 }
             }

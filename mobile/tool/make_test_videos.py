@@ -7,6 +7,9 @@ Needs Pillow and ffmpeg. Writes title_list.mp4: a numbered list of song titles o
 pale moving background, under a "Songs turning 26 years old in 2026" heading in a white
 box. That mimics the style of real "songs turning N years old" TikToks, the hardest case
 for on-screen text reading.
+
+Also writes tones.mp4: 20 s of a plain background over a stereo AAC soundtrack that is a
+440 Hz tone for 10 s, then 880 Hz, to check that audio clips are cut from the right time.
 """
 import glob
 import math
@@ -75,6 +78,17 @@ def main(out_dir):
                         f"{td}/f%05d.png", "-c:v", "libx264", "-crf", "30", "-preset", "slow",
                         "-pix_fmt", "yuv420p", str(out / "title_list.mp4")], check=True)
     print("wrote", out / "title_list.mp4")
+
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=0x202030:s=360x640:r=10:d=20",
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=10",
+        "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=44100:duration=10",
+        "-filter_complex", "[1][2]concat=n=2:v=0:a=1,aformat=channel_layouts=stereo[a]",
+        "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-crf", "35", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "64k", "-shortest", str(out / "tones.mp4"),
+    ], check=True)
+    print("wrote", out / "tones.mp4")
 
 
 if __name__ == "__main__":

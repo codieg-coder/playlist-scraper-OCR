@@ -63,7 +63,7 @@ jobs:
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader_indirect -no-metrics -noaudio -no-boot-anim -no-snapshot
           working-directory: mobile
-          script: flutter drive --profile -d emulator-5554 --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart > integration.log 2>&1; s=$?; cat integration.log; exit $s
+          script: flutter drive --profile -d emulator-5554 --driver=test_driver/integration_test.dart --target=integration_test/all_test.dart > integration.log 2>&1; s=$?; cat integration.log; exit $s
 
       - if: always()
         uses: actions/upload-artifact@v7
